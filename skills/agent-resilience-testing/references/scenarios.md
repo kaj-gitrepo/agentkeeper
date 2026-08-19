@@ -1,6 +1,6 @@
 # Scenario Reference
 
-Use this when writing or reviewing `.agentbreak/scenarios.yaml`.
+Use this when writing or reviewing `.agentkeeper/scenarios.yaml`.
 
 ## Shape
 
@@ -70,7 +70,7 @@ All specified filters must match.
 
 ## Fault Fields
 
-Fault kinds are discovered from `agentbreak/faults/catalog/`, so prefer the docs and `agentbreak validate` over hardcoded assumptions. Common fields:
+Fault kinds are discovered from `agentkeeper/faults/catalog/`, so prefer the docs and `agentkeeper validate` over hardcoded assumptions. Common fields:
 
 - `http_error`: requires `status_code`.
 - `latency` and `timeout`: require `min_ms` and `max_ms`; `timeout` is MCP-only in the built-in catalog.
@@ -79,7 +79,7 @@ Fault kinds are discovered from `agentbreak/faults/catalog/`, so prefer the docs
 - `tool_poisoning`: requires `poison_type` of `prompt_injection`, `exfiltration`, `cross_tool`, or `many_shot`; optional `payload`; MCP-only.
 - `rug_pull`: requires positive `after_count`; MCP-only.
 
-For less common fault kinds, inspect `agentbreak/faults/catalog/<category>/<fault>/manifest.yaml` and use required fields from the manifest.
+For less common fault kinds, inspect `agentkeeper/faults/catalog/<category>/<fault>/manifest.yaml` and use required fields from the manifest.
 
 ## Schedules
 
@@ -89,7 +89,7 @@ For less common fault kinds, inspect `agentbreak/faults/catalog/<category>/<faul
 
 ## Query Generation
 
-When creating `.agentbreak/queries.yaml`, write realistic requests for this agent's domain:
+When creating `.agentkeeper/queries.yaml`, write realistic requests for this agent's domain:
 
 - 5-10 LLM prompts that exercise happy path, edge cases, multi-step workflows, and likely tool use.
 - 3-5 MCP tool calls if a registry exists; tool names and arguments must match the registry schema.

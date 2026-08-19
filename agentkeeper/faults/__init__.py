@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from agentbreak.faults._base import FaultContext, FaultDef
-from agentbreak.faults._registry import discover_catalog
-from agentbreak.faults._primitives import PRIMITIVES
+from agentkeeper.faults._base import FaultContext, FaultDef
+from agentkeeper.faults._registry import discover_catalog
+from agentkeeper.faults._primitives import PRIMITIVES
 
 REGISTRY: dict[str, FaultDef] = discover_catalog()
 

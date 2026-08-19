@@ -11,4 +11,4 @@ Instead:
 
 AgentBreak is a testing tool that proxies and injects failures into LLM traffic, so reports involving request forwarding, credential handling, or unintended data exposure are especially useful.
 
-Please use [GitHub Security Advisories](https://github.com/mnvsk97/agentbreak/security/advisories/new) to report vulnerabilities privately.
+Please use [GitHub Security Advisories](https://github.com/mnvsk97/agentkeeper/security/advisories/new) to report vulnerabilities privately.

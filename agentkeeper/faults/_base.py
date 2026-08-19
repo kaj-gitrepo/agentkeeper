@@ -85,7 +85,7 @@ class FaultDef:
             handler_path = self._catalog_dir / self.handler_module
             if handler_path.exists():
                 spec = importlib.util.spec_from_file_location(
-                    f"agentbreak.faults.catalog.{self.id}.handler", handler_path
+                    f"agentkeeper.faults.catalog.{self.id}.handler", handler_path
                 )
                 mod = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(mod)

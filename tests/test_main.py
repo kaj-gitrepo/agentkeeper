@@ -7,10 +7,10 @@ import pytest
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-from agentbreak import main
-from agentbreak.config import MCPPrompt, MCPRegistry, MCPResource, MCPTool
-from agentbreak.discovery import mcp as mcp_discovery
-from agentbreak.scenarios import ScenarioFile, load_scenarios
+from agentkeeper import main
+from agentkeeper.config import MCPPrompt, MCPRegistry, MCPResource, MCPTool
+from agentkeeper.discovery import mcp as mcp_discovery
+from agentkeeper.scenarios import ScenarioFile, load_scenarios
 from tests.helpers import DummyAsyncClient, DummyResponse
 
 
@@ -69,12 +69,12 @@ def test_anthropic_error_overloaded() -> None:
     assert payload["error"]["type"] == "overloaded_error"
 
 
-def test_init_creates_agentbreak_directory(tmp_path: Path, monkeypatch) -> None:
+def test_init_creates_agentkeeper_directory(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
     result = runner.invoke(main.cli, ["init"])
     assert result.exit_code == 0
-    assert (tmp_path / ".agentbreak" / "application.yaml").exists()
-    assert (tmp_path / ".agentbreak" / "scenarios.yaml").exists()
+    assert (tmp_path / ".agentkeeper" / "application.yaml").exists()
+    assert (tmp_path / ".agentkeeper" / "scenarios.yaml").exists()
     assert "Created" in result.stdout
 
 
@@ -83,13 +83,13 @@ def test_init_detects_mcp_from_requirements(tmp_path: Path, monkeypatch) -> None
     (tmp_path / "requirements.txt").write_text("langchain-mcp-adapters\nlangchain-openai\n", encoding="utf-8")
     result = runner.invoke(main.cli, ["init"])
     assert result.exit_code == 0
-    app_yaml = (tmp_path / ".agentbreak" / "application.yaml").read_text(encoding="utf-8")
+    app_yaml = (tmp_path / ".agentkeeper" / "application.yaml").read_text(encoding="utf-8")
     assert "enabled: true" in app_yaml
     # MCP section should be enabled
     lines = app_yaml.splitlines()
     mcp_idx = next(i for i, l in enumerate(lines) if l.strip() == "mcp:")
     assert "enabled: true" in lines[mcp_idx + 1]
-    scenarios_yaml = (tmp_path / ".agentbreak" / "scenarios.yaml").read_text(encoding="utf-8")
+    scenarios_yaml = (tmp_path / ".agentkeeper" / "scenarios.yaml").read_text(encoding="utf-8")
     assert "preset: standard-all" in scenarios_yaml
 
 
@@ -101,7 +101,7 @@ def test_init_detects_mcp_from_source(tmp_path: Path, monkeypatch) -> None:
     )
     result = runner.invoke(main.cli, ["init"])
     assert result.exit_code == 0
-    app_yaml = (tmp_path / ".agentbreak" / "application.yaml").read_text(encoding="utf-8")
+    app_yaml = (tmp_path / ".agentkeeper" / "application.yaml").read_text(encoding="utf-8")
     lines = app_yaml.splitlines()
     mcp_idx = next(i for i, l in enumerate(lines) if l.strip() == "mcp:")
     assert "enabled: true" in lines[mcp_idx + 1]
@@ -116,7 +116,7 @@ def test_init_detects_mcp_url_from_env(tmp_path: Path, monkeypatch) -> None:
     )
     result = runner.invoke(main.cli, ["init"])
     assert result.exit_code == 0
-    app_yaml = (tmp_path / ".agentbreak" / "application.yaml").read_text(encoding="utf-8")
+    app_yaml = (tmp_path / ".agentkeeper" / "application.yaml").read_text(encoding="utf-8")
     assert "https://example.com/mcp" in app_yaml
     assert "MCP_GATEWAY_API_KEY" in app_yaml
 
@@ -126,23 +126,23 @@ def test_init_no_mcp_when_not_detected(tmp_path: Path, monkeypatch) -> None:
     (tmp_path / "requirements.txt").write_text("langchain-openai\n", encoding="utf-8")
     result = runner.invoke(main.cli, ["init"])
     assert result.exit_code == 0
-    app_yaml = (tmp_path / ".agentbreak" / "application.yaml").read_text(encoding="utf-8")
+    app_yaml = (tmp_path / ".agentkeeper" / "application.yaml").read_text(encoding="utf-8")
     lines = app_yaml.splitlines()
     mcp_idx = next(i for i, l in enumerate(lines) if l.strip() == "mcp:")
     assert "enabled: false" in lines[mcp_idx + 1]
-    scenarios_yaml = (tmp_path / ".agentbreak" / "scenarios.yaml").read_text(encoding="utf-8")
+    scenarios_yaml = (tmp_path / ".agentkeeper" / "scenarios.yaml").read_text(encoding="utf-8")
     assert "preset: standard\n" in scenarios_yaml
 
 
 def test_init_does_not_overwrite_existing(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
-    agentbreak_dir = tmp_path / ".agentbreak"
-    agentbreak_dir.mkdir()
-    (agentbreak_dir / "application.yaml").write_text("custom: true", encoding="utf-8")
+    agentkeeper_dir = tmp_path / ".agentkeeper"
+    agentkeeper_dir.mkdir()
+    (agentkeeper_dir / "application.yaml").write_text("custom: true", encoding="utf-8")
     result = runner.invoke(main.cli, ["init"])
     assert result.exit_code == 0
     assert "Already exists" in result.stdout
-    assert (agentbreak_dir / "application.yaml").read_text(encoding="utf-8") == "custom: true"
+    assert (agentkeeper_dir / "application.yaml").read_text(encoding="utf-8") == "custom: true"
 
 
 def test_load_scenarios_parses_llm_and_mcp_targets(tmp_path: Path) -> None:
@@ -601,8 +601,8 @@ def test_mcp_scorecard_and_requests_are_tracked() -> None:
     client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
     client.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "search_docs", "arguments": {}}})
 
-    scorecard = client.get("/_agentbreak/mcp-scorecard")
-    requests = client.get("/_agentbreak/mcp-requests")
+    scorecard = client.get("/_agentkeeper/mcp-scorecard")
+    requests = client.get("/_agentkeeper/mcp-requests")
 
     assert scorecard.status_code == 200
     assert scorecard.json()["tool_calls"] == 1
@@ -627,8 +627,8 @@ def test_mcp_duplicate_fingerprint_ignores_request_id() -> None:
     client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "search_docs", "arguments": {"q": "a"}}})
     client.post("/mcp", json={"jsonrpc": "2.0", "id": 99, "method": "tools/call", "params": {"name": "search_docs", "arguments": {"q": "a"}}})
 
-    scorecard = client.get("/_agentbreak/mcp-scorecard")
-    requests = client.get("/_agentbreak/mcp-requests")
+    scorecard = client.get("/_agentkeeper/mcp-scorecard")
+    requests = client.get("/_agentkeeper/mcp-requests")
 
     assert scorecard.json()["duplicate_requests"] == 1
     call_entries = [item for item in requests.json()["recent_requests"] if item["method"] == "tools/call"]
@@ -649,7 +649,7 @@ def test_mcp_resource_fingerprint_ignores_request_id() -> None:
     client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "resources/read", "params": {"uri": "file:///playbook.md"}})
     client.post("/mcp", json={"jsonrpc": "2.0", "id": 99, "method": "resources/read", "params": {"uri": "file:///playbook.md"}})
 
-    scorecard = client.get("/_agentbreak/mcp-scorecard")
+    scorecard = client.get("/_agentkeeper/mcp-scorecard")
 
     assert scorecard.json()["duplicate_requests"] == 1
 
@@ -713,7 +713,7 @@ def test_mcp_tool_failures_are_tracked() -> None:
         "/mcp",
         json={"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "search_docs", "arguments": {}}},
     )
-    scorecard = client.get("/_agentbreak/mcp-scorecard")
+    scorecard = client.get("/_agentkeeper/mcp-scorecard")
 
     assert response.status_code == 504
     assert scorecard.json()["tool_failures_by_name"]["search_docs"] == 1

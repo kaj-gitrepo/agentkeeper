@@ -128,7 +128,7 @@ class ServeConfig(BaseModel):
 
 class HistoryConfig(BaseModel):
     enabled: bool = False
-    db_path: str = ".agentbreak/history.db"
+    db_path: str = ".agentkeeper/history.db"
 
 
 class ApplicationConfig(BaseModel):
@@ -187,14 +187,14 @@ def _load_yaml_mapping(path: Path) -> dict[str, Any]:
 
 
 def load_application_config(path: str | None) -> ApplicationConfig:
-    candidate = Path(path) if path else Path(".agentbreak/application.yaml")
+    candidate = Path(path) if path else Path(".agentkeeper/application.yaml")
     if not candidate.exists():
         raise FileNotFoundError(f"Config file not found: {candidate}")
     return ApplicationConfig.model_validate(_load_yaml_mapping(candidate))
 
 
 def load_registry(path: str | None) -> MCPRegistry:
-    candidate = Path(path) if path else Path(".agentbreak/registry.json")
+    candidate = Path(path) if path else Path(".agentkeeper/registry.json")
     if not candidate.exists():
         raise ValueError(f"MCP registry not found: {candidate}")
     with candidate.open("r", encoding="utf-8") as handle:
@@ -202,7 +202,7 @@ def load_registry(path: str | None) -> MCPRegistry:
 
 
 def save_registry(registry: MCPRegistry, path: str | None) -> Path:
-    candidate = Path(path) if path else Path(".agentbreak/registry.json")
+    candidate = Path(path) if path else Path(".agentkeeper/registry.json")
     candidate.parent.mkdir(parents=True, exist_ok=True)
     candidate.write_text(json.dumps(registry.model_dump(by_alias=True), indent=2), encoding="utf-8")
     return candidate

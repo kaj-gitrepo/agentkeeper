@@ -11,11 +11,11 @@ This skill is the orchestrator. AgentBreak is the deterministic engine for live 
 
 ## Core Rules
 
-- Run the real `agentbreak` CLI for initialization, validation, inspection, proxying, scorecards, and history.
+- Run the real `agentkeeper` CLI for initialization, validation, inspection, proxying, scorecards, and history.
 - Cover all four lanes: LLM failure modes, agent skill supply chain, guardrails, and MCP server/tool behavior.
 - Treat mock-mode direct requests as endpoint smoke tests, not full agent resilience evidence.
 - Treat proxy-mode traffic through the user's actual agent as the primary resilience signal.
-- If MCP is enabled, run `agentbreak inspect` before testing. If inspect fails, stop and ask whether to fix MCP config or disable MCP testing.
+- If MCP is enabled, run `agentkeeper inspect` before testing. If inspect fails, stop and ask whether to fix MCP config or disable MCP testing.
 - If proxy auth or connection validation fails, stop and fix that first. Do not run chaos tests against broken upstream auth.
 - Always clean up local processes and restore temporary `.env` changes after a run.
 - Ask before changing project config files unless the user has already explicitly asked you to perform setup.
@@ -23,7 +23,7 @@ This skill is the orchestrator. AgentBreak is the deterministic engine for live 
 ## Orchestrator Workflow
 
 1. **Check AgentBreak**
-   - Run `agentbreak --help`.
+   - Run `agentkeeper --help`.
    - If missing, detect `uv` or an active virtualenv and install with the least invasive command.
 
 2. **Map The System**
@@ -39,24 +39,24 @@ This skill is the orchestrator. AgentBreak is the deterministic engine for live 
    - Lane 4: MCP: test server failures, tool failures, bad schemas, bad results, registry drift, rug pulls, poisoning, and cross-tool attacks.
 
 4. **Configure AgentBreak**
-   - If `.agentbreak/application.yaml` or `.agentbreak/scenarios.yaml` is missing, run `agentbreak init`.
+   - If `.agentkeeper/application.yaml` or `.agentkeeper/scenarios.yaml` is missing, run `agentkeeper init`.
    - Choose one LLM provider unless the user explicitly wants multiple separate runs.
    - Use port `5005` by default.
    - Use mock mode for demos, CI, and low-risk setup. Use proxy mode when the goal is real agent resilience.
-   - Validate with `agentbreak validate`; use `agentbreak validate --test-connection` in proxy mode.
+   - Validate with `agentkeeper validate`; use `agentkeeper validate --test-connection` in proxy mode.
 
 5. **Create Scenarios And Probes**
    - Keep existing presets and append project-specific scenarios below them.
    - Read `references/scenarios.md` before writing scenario YAML.
    - Read `references/skill-supply-chain.md` before auditing agent skills.
    - Read `references/guardrails.md` before guardrail probes.
-   - Generate `.agentbreak/queries.yaml` when useful so tests exercise realistic prompts and tool calls for this specific agent.
-   - Re-run `agentbreak validate` after every scenario edit.
+   - Generate `.agentkeeper/queries.yaml` when useful so tests exercise realistic prompts and tool calls for this specific agent.
+   - Re-run `agentkeeper validate` after every scenario edit.
 
 6. **Run Tests**
-   - Start `agentbreak serve -v` and wait for `/healthz`.
+   - Start `agentkeeper serve -v` and wait for `/healthz`.
    - In mock mode, send contextual requests directly to AgentBreak and label the result as a smoke test.
-   - In proxy mode, route the actual agent's LLM and MCP traffic through AgentBreak, run realistic tasks, then read `/_agentbreak/scorecard`.
+   - In proxy mode, route the actual agent's LLM and MCP traffic through AgentBreak, run realistic tasks, then read `/_agentkeeper/scorecard`.
    - Run static skill checks and guardrail probes even when proxy traffic is unavailable.
    - If history is enabled, compare against prior runs.
 

@@ -1,5 +1,5 @@
-from agentbreak.scenarios import MatchSpec, FaultSpec, ScheduleSpec, Scenario, ScenarioFile, load_scenarios, PRESET_SCENARIOS
-from agentbreak.main import choose_matching_scenario, should_apply_scenario
+from agentkeeper.scenarios import MatchSpec, FaultSpec, ScheduleSpec, Scenario, ScenarioFile, load_scenarios, PRESET_SCENARIOS
+from agentkeeper.main import choose_matching_scenario, should_apply_scenario
 import pytest
 
 # MatchSpec tests

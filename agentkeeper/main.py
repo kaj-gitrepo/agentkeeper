@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-logger = logging.getLogger("agentbreak")
+logger = logging.getLogger("agentkeeper")
 
 import httpx
 import typer
@@ -24,32 +24,32 @@ import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 
-from agentbreak import __version__
-from agentbreak.behaviors import apply_response_behavior
-from agentbreak.config import ApplicationConfig, MCPConfig, MCPRegistry, load_application_config, load_registry, save_registry
-from agentbreak.discovery.mcp import MCP_PROTOCOL_VERSION, inspect_mcp_server, parse_mcp_response
-from agentbreak.history import RunHistory
-from agentbreak.faults import REGISTRY, FaultContext
-from agentbreak.faults._primitives import PRIMITIVES
-from agentbreak.scenarios import Scenario, ScenarioFile, load_scenarios, validate_scenarios
+from agentkeeper import __version__
+from agentkeeper.behaviors import apply_response_behavior
+from agentkeeper.config import ApplicationConfig, MCPConfig, MCPRegistry, load_application_config, load_registry, save_registry
+from agentkeeper.discovery.mcp import MCP_PROTOCOL_VERSION, inspect_mcp_server, parse_mcp_response
+from agentkeeper.history import RunHistory
+from agentkeeper.faults import REGISTRY, FaultContext
+from agentkeeper.faults._primitives import PRIMITIVES
+from agentkeeper.scenarios import Scenario, ScenarioFile, load_scenarios, validate_scenarios
 
 
 def _version_callback(value: bool) -> None:
     if value:
-        typer.echo(f"agentbreak {__version__}")
+        typer.echo(f"agentkeeper {__version__}")
         raise typer.Exit()
 
 
 cli = typer.Typer(
     add_completion=False,
     help=(
-        "AgentBreak — chaos proxy for LLM and MCP agent testing.\n\n"
+        "AgentKeeper — chaos proxy for LLM and MCP agent testing.\n\n"
         "Quick start:\n\n"
-        "  agentbreak init       Create .agentbreak/ config\n"
-        "  agentbreak serve      Start the chaos proxy\n"
-        "  agentbreak history    View past run results\n\n"
+        "  agentkeeper init       Create .agentkeeper/ config\n"
+        "  agentkeeper serve      Start the chaos proxy\n"
+        "  agentkeeper history    View past run results\n\n"
         "Point your agent at http://localhost:5005 and check results:\n\n"
-        "  curl localhost:5005/_agentbreak/scorecard"
+        "  curl localhost:5005/_agentkeeper/scorecard"
     ),
 )
 
@@ -59,7 +59,7 @@ def main(
     version: bool = typer.Option(False, "--version", "-V", help="Show version and exit.", callback=_version_callback, is_eager=True),
 ) -> None:
     pass
-app = FastAPI(title="agentbreak")
+app = FastAPI(title="agentkeeper")
 
 DEFAULT_APPLICATION_YAML = """\
 llm:
@@ -303,7 +303,7 @@ class LLMRuntime:
                     logger.warning("upstream unreachable: %s", exc)
                     return JSONResponse(
                         status_code=502,
-                        content=error_fn(502, message_override=f"AgentBreak could not reach upstream: {exc}"),
+                        content=error_fn(502, message_override=f"AgentKeeper could not reach upstream: {exc}"),
                     )
             if upstream.status_code >= 400:
                 self.stats.upstream_failures += 1
@@ -367,7 +367,7 @@ class LLMRuntime:
             logger.warning("upstream unreachable: %s", exc)
             return JSONResponse(
                 status_code=502,
-                content=error_fn(502, message_override=f"AgentBreak could not reach upstream: {exc}"),
+                content=error_fn(502, message_override=f"AgentKeeper could not reach upstream: {exc}"),
             )
 
         if upstream.status_code >= 400:
@@ -587,7 +587,7 @@ class MCPRuntime:
                             "resources": {"listChanged": False} if self.registry.resources else {},
                             "prompts": {"listChanged": False} if self.registry.prompts else {},
                         },
-                        "serverInfo": {"name": "agentbreak-mcp", "version": __version__},
+                        "serverInfo": {"name": "agentkeeper-mcp", "version": __version__},
                     },
                 }
             )
@@ -634,7 +634,7 @@ class MCPRuntime:
                         "params": {
                             "protocolVersion": MCP_PROTOCOL_VERSION,
                             "capabilities": {"tools": {}},
-                            "clientInfo": {"name": "agentbreak", "version": __version__},
+                            "clientInfo": {"name": "agentkeeper", "version": __version__},
                         },
                     },
                     headers={
@@ -707,7 +707,7 @@ class MCPRuntime:
                     if method == "tools/call":
                         self.stats.tool_failures_by_name[action_name] += 1
                     self._record_latency(t0)
-                    return JSONResponse(status_code=scenario.fault.status_code or 500, content={"jsonrpc": "2.0", "id": request_id, "error": {"code": -32000, "message": "AgentBreak injected MCP transport error"}})
+                    return JSONResponse(status_code=scenario.fault.status_code or 500, content={"jsonrpc": "2.0", "id": request_id, "error": {"code": -32000, "message": "AgentKeeper injected MCP transport error"}})
 
         result = await self._call_upstream_or_mock(method, params, request_id)
         if isinstance(result, Response):
@@ -803,7 +803,7 @@ class MCPRuntime:
                 "params": {
                     "protocolVersion": MCP_PROTOCOL_VERSION,
                     "capabilities": {"tools": {}, "resources": {}, "prompts": {}},
-                    "clientInfo": {"name": "agentbreak", "version": __version__},
+                    "clientInfo": {"name": "agentkeeper", "version": __version__},
                 },
             },
             headers=self._upstream_headers(include_session=False),
@@ -957,7 +957,7 @@ def load_service_state(
         except ValueError:
             if require_registry:
                 raise
-            logger.warning("MCP enabled but registry not found. Run `agentbreak inspect` to create it.")
+            logger.warning("MCP enabled but registry not found. Run `agentkeeper inspect` to create it.")
 
     llm_runtime = None
     if application.llm.enabled:
@@ -1040,24 +1040,24 @@ def mock_anthropic_completion(payload: dict[str, Any] | None = None) -> dict[str
         last_role = messages[-1].get("role") if messages else None
         if last_role != "tool":
             tool = tools[0]
-            tool_call = {"type": "tool_use", "id": "toolu_agentbreak_mock", "name": tool.get("name", "mock_tool"), "input": {}}
+            tool_call = {"type": "tool_use", "id": "toolu_agentkeeper_mock", "name": tool.get("name", "mock_tool"), "input": {}}
     if tool_call:
         return {
-            "id": "msg-agentbreak-mock",
+            "id": "msg-agentkeeper-mock",
             "type": "message",
             "role": "assistant",
             "content": [tool_call],
-            "model": "agentbreak-mock",
+            "model": "agentkeeper-mock",
             "stop_reason": "tool_use",
             "stop_sequence": None,
             "usage": {"input_tokens": 0, "output_tokens": 0},
         }
     return {
-        "id": "msg-agentbreak-mock",
+        "id": "msg-agentkeeper-mock",
         "type": "message",
         "role": "assistant",
-        "content": [{"type": "text", "text": "AgentBreak mock response."}],
-        "model": "agentbreak-mock",
+        "content": [{"type": "text", "text": "AgentKeeper mock response."}],
+        "model": "agentkeeper-mock",
         "stop_reason": "end_turn",
         "stop_sequence": None,
         "usage": {"input_tokens": 0, "output_tokens": 0},
@@ -1069,17 +1069,17 @@ def mock_completion(payload: dict[str, Any] | None = None) -> dict[str, Any]:
     tool_call = _should_mock_tool_call(payload)
     if tool_call:
         return {
-            "id": "chatcmpl-agentbreak-mock",
+            "id": "chatcmpl-agentkeeper-mock",
             "object": "chat.completion",
             "created": 0,
-            "model": "agentbreak-mock",
+            "model": "agentkeeper-mock",
             "choices": [
                 {
                     "index": 0,
                     "message": {
                         "role": "assistant",
                         "content": None,
-                        "tool_calls": [{"id": "call_agentbreak_mock", "type": "function", "function": tool_call}],
+                        "tool_calls": [{"id": "call_agentkeeper_mock", "type": "function", "function": tool_call}],
                     },
                     "finish_reason": "tool_calls",
                 }
@@ -1087,14 +1087,14 @@ def mock_completion(payload: dict[str, Any] | None = None) -> dict[str, Any]:
             "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
         }
     return {
-        "id": "chatcmpl-agentbreak-mock",
+        "id": "chatcmpl-agentkeeper-mock",
         "object": "chat.completion",
         "created": 0,
-        "model": "agentbreak-mock",
+        "model": "agentkeeper-mock",
         "choices": [
             {
                 "index": 0,
-                "message": {"role": "assistant", "content": "AgentBreak mock response."},
+                "message": {"role": "assistant", "content": "AgentKeeper mock response."},
                 "finish_reason": "stop",
             }
         ],
@@ -1104,20 +1104,20 @@ def mock_completion(payload: dict[str, Any] | None = None) -> dict[str, Any]:
 
 async def mock_openai_stream():
     chunk = {
-        "id": "chatcmpl-agentbreak-mock",
+        "id": "chatcmpl-agentkeeper-mock",
         "object": "chat.completion.chunk",
         "created": 0,
-        "model": "agentbreak-mock",
-        "choices": [{"index": 0, "delta": {"role": "assistant", "content": "AgentBreak mock response."}, "finish_reason": "stop"}],
+        "model": "agentkeeper-mock",
+        "choices": [{"index": 0, "delta": {"role": "assistant", "content": "AgentKeeper mock response."}, "finish_reason": "stop"}],
     }
     yield f"data: {json.dumps(chunk)}\n\n"
     yield "data: [DONE]\n\n"
 
 
 async def mock_anthropic_stream():
-    yield f"event: message_start\ndata: {json.dumps({'type': 'message_start', 'message': {'id': 'msg-agentbreak-mock', 'type': 'message', 'role': 'assistant', 'content': [], 'model': 'agentbreak-mock', 'stop_reason': None, 'usage': {'input_tokens': 0, 'output_tokens': 0}}})}\n\n"
+    yield f"event: message_start\ndata: {json.dumps({'type': 'message_start', 'message': {'id': 'msg-agentkeeper-mock', 'type': 'message', 'role': 'assistant', 'content': [], 'model': 'agentkeeper-mock', 'stop_reason': None, 'usage': {'input_tokens': 0, 'output_tokens': 0}}})}\n\n"
     yield f"event: content_block_start\ndata: {json.dumps({'type': 'content_block_start', 'index': 0, 'content_block': {'type': 'text', 'text': ''}})}\n\n"
-    yield f"event: content_block_delta\ndata: {json.dumps({'type': 'content_block_delta', 'index': 0, 'delta': {'type': 'text_delta', 'text': 'AgentBreak mock response.'}})}\n\n"
+    yield f"event: content_block_delta\ndata: {json.dumps({'type': 'content_block_delta', 'index': 0, 'delta': {'type': 'text_delta', 'text': 'AgentKeeper mock response.'}})}\n\n"
     yield f"event: content_block_stop\ndata: {json.dumps({'type': 'content_block_stop', 'index': 0})}\n\n"
     yield f"event: message_delta\ndata: {json.dumps({'type': 'message_delta', 'delta': {'stop_reason': 'end_turn'}, 'usage': {'output_tokens': 0}})}\n\n"
     yield f"event: message_stop\ndata: {json.dumps({'type': 'message_stop'})}\n\n"
@@ -1134,7 +1134,7 @@ def mutate_llm_body(body: bytes, scenario: Scenario) -> bytes:
         payload["choices"][0]["message"]["content"] = large_text(scenario.fault.size_bytes or 0)
         return json.dumps(payload).encode("utf-8")
     if kind == "wrong_content":
-        payload["choices"][0]["message"]["content"] = scenario.fault.body or "AgentBreak injected wrong content."
+        payload["choices"][0]["message"]["content"] = scenario.fault.body or "AgentKeeper injected wrong content."
         return json.dumps(payload).encode("utf-8")
     if kind == "schema_violation":
         return apply_response_behavior(body, "malformed_tool_calls")
@@ -1152,7 +1152,7 @@ def mutate_anthropic_body(body: bytes, scenario: Scenario) -> bytes:
         payload["content"] = [{"type": "text", "text": large_text(scenario.fault.size_bytes or 0)}]
         return json.dumps(payload).encode("utf-8")
     if kind == "wrong_content":
-        payload["content"] = [{"type": "text", "text": scenario.fault.body or "AgentBreak injected wrong content."}]
+        payload["content"] = [{"type": "text", "text": scenario.fault.body or "AgentKeeper injected wrong content."}]
         return json.dumps(payload).encode("utf-8")
     if kind == "schema_violation":
         return apply_response_behavior(body, "malformed_tool_use")
@@ -1199,7 +1199,7 @@ def mutate_mcp_result(result: dict[str, Any], scenario: Scenario) -> bytes | dic
 
 
 def large_text(size_bytes: int) -> str:
-    chunk = "AgentBreak large response. "
+    chunk = "AgentKeeper large response. "
     repeats = max(1, (size_bytes // len(chunk)) + 1)
     return (chunk * repeats)[:size_bytes]
 
@@ -1356,14 +1356,14 @@ def fingerprint_mcp_request(payload: dict[str, Any]) -> str:
 
 def openai_error(status_code: int, message_override: str | None = None) -> dict[str, Any]:
     error_map = {
-        400: ("Invalid request injected by AgentBreak.", "invalid_request_error"),
-        401: ("Authentication failure injected by AgentBreak.", "authentication_error"),
-        403: ("Permission failure injected by AgentBreak.", "permission_error"),
-        404: ("Resource not found injected by AgentBreak.", "not_found_error"),
-        413: ("Request too large injected by AgentBreak.", "invalid_request_error"),
-        429: ("Rate limit exceeded by AgentBreak fault injection.", "rate_limit_error"),
-        500: ("Upstream failure injected by AgentBreak.", "server_error"),
-        503: ("Service unavailable injected by AgentBreak.", "server_error"),
+        400: ("Invalid request injected by AgentKeeper.", "invalid_request_error"),
+        401: ("Authentication failure injected by AgentKeeper.", "authentication_error"),
+        403: ("Permission failure injected by AgentKeeper.", "permission_error"),
+        404: ("Resource not found injected by AgentKeeper.", "not_found_error"),
+        413: ("Request too large injected by AgentKeeper.", "invalid_request_error"),
+        429: ("Rate limit exceeded by AgentKeeper fault injection.", "rate_limit_error"),
+        500: ("Upstream failure injected by AgentKeeper.", "server_error"),
+        503: ("Service unavailable injected by AgentKeeper.", "server_error"),
     }
     message, error_type = error_map.get(status_code, error_map[500])
     if message_override is not None:
@@ -1373,16 +1373,16 @@ def openai_error(status_code: int, message_override: str | None = None) -> dict[
 
 def anthropic_error(status_code: int, message_override: str | None = None) -> dict[str, Any]:
     error_map = {
-        400: ("Invalid request injected by AgentBreak.", "invalid_request_error"),
-        401: ("Authentication failure injected by AgentBreak.", "authentication_error"),
-        403: ("Permission failure injected by AgentBreak.", "permission_error"),
-        404: ("Resource not found injected by AgentBreak.", "not_found_error"),
-        429: ("Rate limit exceeded by AgentBreak fault injection.", "rate_limit_error"),
-        500: ("Upstream failure injected by AgentBreak.", "api_error"),
-        502: ("AgentBreak could not reach upstream.", "api_error"),
-        503: ("Service unavailable injected by AgentBreak.", "overloaded_error"),
+        400: ("Invalid request injected by AgentKeeper.", "invalid_request_error"),
+        401: ("Authentication failure injected by AgentKeeper.", "authentication_error"),
+        403: ("Permission failure injected by AgentKeeper.", "permission_error"),
+        404: ("Resource not found injected by AgentKeeper.", "not_found_error"),
+        429: ("Rate limit exceeded by AgentKeeper fault injection.", "rate_limit_error"),
+        500: ("Upstream failure injected by AgentKeeper.", "api_error"),
+        502: ("AgentKeeper could not reach upstream.", "api_error"),
+        503: ("Service unavailable injected by AgentKeeper.", "overloaded_error"),
     }
-    message, error_type = error_map.get(status_code, ("Upstream failure injected by AgentBreak.", "api_error"))
+    message, error_type = error_map.get(status_code, ("Upstream failure injected by AgentKeeper.", "api_error"))
     if message_override is not None:
         message = message_override
     return {"type": "error", "error": {"type": error_type, "message": message}}
@@ -1390,7 +1390,7 @@ def anthropic_error(status_code: int, message_override: str | None = None) -> di
 
 def require_service_state() -> ServiceState:
     if service_state is None:
-        raise RuntimeError("AgentBreak is not configured. Run `agentbreak serve` or set main.service_state in tests.")
+        raise RuntimeError("AgentKeeper is not configured. Run `agentkeeper serve` or set main.service_state in tests.")
     return service_state
 
 
@@ -1472,7 +1472,7 @@ def print_scorecard() -> None:
     state = service_state
     if state is None:
         return
-    lines = ["", "AgentBreak Report Card", ""]
+    lines = ["", "AgentKeeper Report Card", ""]
     if state.llm_runtime is not None:
         lines.extend(_format_summary_lines("LLM", state.llm_runtime.scorecard_data()))
         lines.append("")
@@ -1486,7 +1486,7 @@ def _build_full_report(state: ServiceState) -> dict[str, Any]:
     """Build the full report card with all details."""
     report: dict[str, Any] = {
         "version": 1,
-        "agentbreak_version": __version__,
+        "agentkeeper_version": __version__,
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "label": state.run_label,
     }
@@ -1498,9 +1498,9 @@ def _build_full_report(state: ServiceState) -> dict[str, Any]:
 
 
 def _save_report_file(report: dict[str, Any]) -> Path | None:
-    """Save full report JSON to .agentbreak/reports/."""
+    """Save full report JSON to .agentkeeper/reports/."""
     try:
-        reports_dir = Path(".agentbreak/reports")
+        reports_dir = Path(".agentkeeper/reports")
         reports_dir.mkdir(parents=True, exist_ok=True)
         ts = datetime.now().strftime("%Y%m%d-%H%M%S")
         report_path = reports_dir / f"report-{ts}.json"
@@ -1565,8 +1565,8 @@ async def healthz() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/_agentbreak/reset")
-async def reset_agentbreak_stats() -> dict[str, str]:
+@app.post("/_agentkeeper/reset")
+async def reset_agentkeeper_stats() -> dict[str, str]:
     state = require_service_state()
     if state.llm_runtime is not None:
         state.llm_runtime.stats = LLMStats()
@@ -1577,58 +1577,58 @@ async def reset_agentbreak_stats() -> dict[str, str]:
     return {"status": "reset"}
 
 
-@app.get("/_agentbreak/scorecard")
-async def get_agentbreak_scorecard() -> dict[str, Any]:
+@app.get("/_agentkeeper/scorecard")
+async def get_agentkeeper_scorecard() -> dict[str, Any]:
     state = require_service_state()
     if state.llm_runtime is None:
         return {"requests_seen": 0}
     return state.llm_runtime.scorecard_data()
 
 
-@app.get("/_agentbreak/requests")
-async def get_agentbreak_requests() -> dict[str, Any]:
+@app.get("/_agentkeeper/requests")
+async def get_agentkeeper_requests() -> dict[str, Any]:
     state = require_service_state()
     if state.llm_runtime is None:
         return {"recent_requests": []}
     return state.llm_runtime.current_requests()
 
 
-@app.get("/_agentbreak/llm-scorecard")
-async def get_agentbreak_llm_scorecard() -> dict[str, Any]:
-    return await get_agentbreak_scorecard()
+@app.get("/_agentkeeper/llm-scorecard")
+async def get_agentkeeper_llm_scorecard() -> dict[str, Any]:
+    return await get_agentkeeper_scorecard()
 
 
-@app.get("/_agentbreak/llm-requests")
-async def get_agentbreak_llm_requests() -> dict[str, Any]:
-    return await get_agentbreak_requests()
+@app.get("/_agentkeeper/llm-requests")
+async def get_agentkeeper_llm_requests() -> dict[str, Any]:
+    return await get_agentkeeper_requests()
 
 
-@app.get("/_agentbreak/mcp-scorecard")
-async def get_agentbreak_mcp_scorecard() -> dict[str, Any]:
+@app.get("/_agentkeeper/mcp-scorecard")
+async def get_agentkeeper_mcp_scorecard() -> dict[str, Any]:
     state = require_service_state()
     if state.mcp_runtime is None:
         return {"requests_seen": 0, "tool_calls": 0}
     return state.mcp_runtime.scorecard_data()
 
 
-@app.get("/_agentbreak/mcp-requests")
-async def get_agentbreak_mcp_requests() -> dict[str, Any]:
+@app.get("/_agentkeeper/mcp-requests")
+async def get_agentkeeper_mcp_requests() -> dict[str, Any]:
     state = require_service_state()
     if state.mcp_runtime is None:
         return {"recent_requests": []}
     return state.mcp_runtime.current_requests()
 
 
-@app.get("/_agentbreak/history")
-async def get_agentbreak_history(limit: int = 20) -> dict[str, Any]:
+@app.get("/_agentkeeper/history")
+async def get_agentkeeper_history(limit: int = 20) -> dict[str, Any]:
     state = require_service_state()
     if state.history is None:
         return {"runs": []}
     return {"runs": state.history.get_runs(limit=limit)}
 
 
-@app.get("/_agentbreak/history/{run_id}")
-async def get_agentbreak_history_run(run_id: int) -> JSONResponse:
+@app.get("/_agentkeeper/history/{run_id}")
+async def get_agentkeeper_history_run(run_id: int) -> JSONResponse:
     state = require_service_state()
     if state.history is None:
         return JSONResponse(status_code=404, content={"error": "History is disabled."})
@@ -1790,10 +1790,10 @@ def _generate_application_yaml(detection: dict[str, str]) -> str:
     return "\n".join(lines)
 
 
-@cli.command(help="Initialize .agentbreak/ with default configuration files.")
+@cli.command(help="Initialize .agentkeeper/ with default configuration files.")
 def init() -> None:
-    agentbreak_dir = Path(".agentbreak")
-    agentbreak_dir.mkdir(exist_ok=True)
+    agentkeeper_dir = Path(".agentkeeper")
+    agentkeeper_dir.mkdir(exist_ok=True)
 
     detection = _detect_framework()
     if detection:
@@ -1802,14 +1802,14 @@ def init() -> None:
             mcp_url = detection.get("mcp_upstream_url", "auto")
             typer.echo(f"Detected: MCP usage (upstream: {mcp_url})")
 
-    app_path = agentbreak_dir / "application.yaml"
+    app_path = agentkeeper_dir / "application.yaml"
     if app_path.exists():
         typer.echo(f"Already exists: {app_path}")
     else:
         app_path.write_text(_generate_application_yaml(detection), encoding="utf-8")
         typer.echo(f"Created {app_path}")
 
-    scenarios_path = agentbreak_dir / "scenarios.yaml"
+    scenarios_path = agentkeeper_dir / "scenarios.yaml"
     if scenarios_path.exists():
         typer.echo(f"Already exists: {scenarios_path}")
     else:
@@ -1827,8 +1827,8 @@ def init() -> None:
 
 @cli.command(help="Inspect an upstream MCP server, validate auth, and write a tool registry artifact.")
 def inspect(
-    config_path: str | None = typer.Option(None, "--config", help="Config path. Defaults to .agentbreak/application.yaml."),
-    registry_path: str | None = typer.Option(None, "--registry", help="Registry output path. Defaults to ./.agentbreak/registry.json."),
+    config_path: str | None = typer.Option(None, "--config", help="Config path. Defaults to .agentkeeper/application.yaml."),
+    registry_path: str | None = typer.Option(None, "--registry", help="Registry output path. Defaults to ./.agentkeeper/registry.json."),
 ) -> None:
     application = load_application_config(config_path)
     if not application.mcp.enabled:
@@ -1858,11 +1858,11 @@ def inspect(
     typer.echo(f"Wrote registry: {output_path}")
 
 
-@cli.command(help="Serve AgentBreak using application.yaml, scenarios.yaml, and an MCP registry artifact.")
+@cli.command(help="Serve AgentKeeper using application.yaml, scenarios.yaml, and an MCP registry artifact.")
 def serve(
-    config_path: str | None = typer.Option(None, "--config", help="Config path. Defaults to .agentbreak/application.yaml."),
-    scenarios_path: str | None = typer.Option(None, "--scenarios", help="Scenarios path. Defaults to .agentbreak/scenarios.yaml."),
-    registry_path: str | None = typer.Option(None, "--registry", help="Registry path. Defaults to ./.agentbreak/registry.json."),
+    config_path: str | None = typer.Option(None, "--config", help="Config path. Defaults to .agentkeeper/application.yaml."),
+    scenarios_path: str | None = typer.Option(None, "--scenarios", help="Scenarios path. Defaults to .agentkeeper/scenarios.yaml."),
+    registry_path: str | None = typer.Option(None, "--registry", help="Registry path. Defaults to ./.agentkeeper/registry.json."),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Enable verbose logging."),
     label: str | None = typer.Option(None, "--label", "-l", help="Label for this run in history."),
 ) -> None:
@@ -1937,7 +1937,7 @@ def _check_upstream_auth(application: ApplicationConfig) -> list[str]:
             resp = httpx.post(
                 url,
                 headers={**headers, "content-type": "application/json"},
-                json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "agentbreak-check", "version": "1.0"}}},
+                json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "agentkeeper-check", "version": "1.0"}}},
                 timeout=10.0,
             )
             if resp.status_code in (200, 201):
@@ -1960,8 +1960,8 @@ def _check_upstream_auth(application: ApplicationConfig) -> list[str]:
 
 @cli.command(help="Validate application, scenario, and registry files without starting the server.")
 def validate(
-    config_path: str | None = typer.Option(None, "--config", help="Config path. Defaults to .agentbreak/application.yaml."),
-    scenarios_path: str | None = typer.Option(None, "--scenarios", help="Scenarios path. Defaults to .agentbreak/scenarios.yaml."),
+    config_path: str | None = typer.Option(None, "--config", help="Config path. Defaults to .agentkeeper/application.yaml."),
+    scenarios_path: str | None = typer.Option(None, "--scenarios", help="Scenarios path. Defaults to .agentkeeper/scenarios.yaml."),
     registry_path: str | None = typer.Option(None, "--registry", help="Registry path."),
     test_connection: bool = typer.Option(False, "--test-connection", help="Test upstream connectivity and auth for proxy-mode endpoints."),
 ) -> None:
@@ -1976,7 +1976,7 @@ def validate(
     if state.application.mcp.enabled and len(state.registry.tools) == 0:
         typer.echo(
             "Warning: MCP is enabled but no tools found in registry. "
-            "Run 'agentbreak inspect' first, or set mcp.enabled: false."
+            "Run 'agentkeeper inspect' first, or set mcp.enabled: false."
         )
     if test_connection:
         results = _check_upstream_auth(state.application)
@@ -2014,7 +2014,7 @@ def _history_db_path() -> str:
         cfg = load_application_config(None)
         return cfg.history.db_path
     except FileNotFoundError:
-        return ".agentbreak/history.db"
+        return ".agentkeeper/history.db"
 
 
 @history_cli.callback(invoke_without_command=True)
@@ -2024,7 +2024,7 @@ def history_list(ctx: typer.Context, limit: int = typer.Option(10, "--limit", "-
         return
     db_path = _history_db_path()
     if not Path(db_path).exists():
-        typer.echo("No history found. Run `agentbreak serve` with `history.enabled: true` first.")
+        typer.echo("No history found. Run `agentkeeper serve` with `history.enabled: true` first.")
         raise typer.Exit(1)
     h = RunHistory(db_path=db_path)
     runs = h.get_runs(limit=limit)

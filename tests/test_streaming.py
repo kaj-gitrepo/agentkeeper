@@ -4,8 +4,8 @@ import json
 
 from fastapi.testclient import TestClient
 
-from agentbreak import main
-from agentbreak.scenarios import ScenarioFile
+from agentkeeper import main
+from agentkeeper.scenarios import ScenarioFile
 from tests.helpers import DummyAsyncClient, DummyResponse
 
 
@@ -52,7 +52,7 @@ def test_openai_stream_mock_returns_sse():
         if line.startswith("data: ") and line != "data: [DONE]":
             chunk = json.loads(line[6:])
             assert chunk["object"] == "chat.completion.chunk"
-            assert chunk["model"] == "agentbreak-mock"
+            assert chunk["model"] == "agentkeeper-mock"
             assert chunk["choices"][0]["delta"]["content"] == "AgentBreak mock response."
             break
 
@@ -262,6 +262,6 @@ def test_stream_mock_counted_in_scorecard():
     main.service_state.llm_runtime = _make_runtime()
     client = TestClient(main.app)
     client.post("/v1/chat/completions", json=OPENAI_STREAM_BODY)
-    sc = client.get("/_agentbreak/scorecard").json()
+    sc = client.get("/_agentkeeper/scorecard").json()
     assert sc["requests_seen"] == 1
     assert sc["upstream_successes"] == 1

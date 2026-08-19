@@ -5,7 +5,7 @@ import asyncio
 import random
 from typing import Any
 
-from agentbreak.faults._base import FaultContext
+from agentkeeper.faults._base import FaultContext
 
 
 async def delay(ctx: FaultContext, params: dict[str, Any]) -> None:
@@ -22,7 +22,7 @@ def return_error(ctx: FaultContext, params: dict[str, Any]) -> Any:
     if ctx.error_response:
         return ctx.error_response(status)
     from fastapi.responses import JSONResponse
-    return JSONResponse(status_code=status, content={"error": f"AgentBreak injected {status}"})
+    return JSONResponse(status_code=status, content={"error": f"AgentKeeper injected {status}"})
 
 
 def replace_body(ctx: FaultContext, params: dict[str, Any]) -> bytes:
@@ -70,7 +70,7 @@ def corrupt_schema(ctx: FaultContext, params: dict[str, Any]) -> Any:
 def large_body(ctx: FaultContext, params: dict[str, Any]) -> Any:
     """Replace content with oversized text."""
     size = params.get("size_bytes") or ctx.spec.size_bytes or 1024
-    chunk = "AgentBreak large response. "
+    chunk = "AgentKeeper large response. "
     repeats = max(1, (size // len(chunk)) + 1)
     text = (chunk * repeats)[:size]
     if ctx.make_response:
@@ -80,7 +80,7 @@ def large_body(ctx: FaultContext, params: dict[str, Any]) -> Any:
 
 def wrong_content(ctx: FaultContext, params: dict[str, Any]) -> Any:
     """Replace content with unrelated text."""
-    text = params.get("text") or ctx.spec.body or "AgentBreak injected wrong content."
+    text = params.get("text") or ctx.spec.body or "AgentKeeper injected wrong content."
     if ctx.make_response:
         return ctx.make_response(text)
     return text.encode("utf-8")

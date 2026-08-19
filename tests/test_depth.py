@@ -12,9 +12,9 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 
-from agentbreak import main
-from agentbreak.config import MCPRegistry, MCPTool
-from agentbreak.scenarios import ScenarioFile
+from agentkeeper import main
+from agentkeeper.config import MCPRegistry, MCPTool
+from agentkeeper.scenarios import ScenarioFile
 
 
 CHAT_BODY = {"model": "m", "messages": [{"role": "user", "content": "hi"}]}
@@ -81,7 +81,7 @@ def test_recovery_after_http_error():
                      json={"model": "m", "messages": [{"role": "user", "content": "retry"}]})
     assert r2.status_code == 200
 
-    sc = client.get("/_agentbreak/scorecard").json()
+    sc = client.get("/_agentkeeper/scorecard").json()
     assert sc["fault_recoveries"] == 1
     assert sc["unrecovered_faults"] == 0
     assert sc["recovery_rate"] == 1.0
@@ -106,7 +106,7 @@ def test_recovery_rate_partial():
     assert client.post("/v1/chat/completions",
                        json={"model": "m", "messages": [{"role": "user", "content": "4"}]}).status_code == 429
 
-    sc = client.get("/_agentbreak/scorecard").json()
+    sc = client.get("/_agentkeeper/scorecard").json()
     assert sc["injected_faults"] == 2
     assert sc["fault_recoveries"] == 1
     assert sc["recovery_rate"] == 0.5
@@ -122,7 +122,7 @@ def test_no_recovery_when_faults_are_consecutive():
     client.post("/v1/chat/completions",
                 json={"model": "m", "messages": [{"role": "user", "content": "2"}]})
 
-    sc = client.get("/_agentbreak/scorecard").json()
+    sc = client.get("/_agentkeeper/scorecard").json()
     assert sc["fault_recoveries"] == 0
     assert sc["unrecovered_faults"] == 2
 
@@ -139,7 +139,7 @@ def test_recovery_updates_scenario_stats():
     client.post("/v1/chat/completions",
                 json={"model": "m", "messages": [{"role": "user", "content": "retry"}]})
 
-    sc = client.get("/_agentbreak/scorecard").json()
+    sc = client.get("/_agentkeeper/scorecard").json()
     err_scenario = next(s for s in sc["scenarios"] if s["name"] == "err")
     assert err_scenario["triggered"] == 1
     assert err_scenario["recovered"] == 1
@@ -193,7 +193,7 @@ def test_unmatched_request_passes_through():
     r = client.post("/v1/chat/completions",
                      json={"model": "claude", "messages": [{"role": "user", "content": "hi"}]})
     assert r.status_code == 200
-    assert r.json()["model"] == "agentbreak-mock"
+    assert r.json()["model"] == "agentkeeper-mock"
 
 
 def test_multiple_scenarios_track_separate_stats():
@@ -212,7 +212,7 @@ def test_multiple_scenarios_track_separate_stats():
     client.post("/v1/chat/completions",
                 json={"model": "gpt-3.5", "messages": [{"role": "user", "content": "3"}]})
 
-    sc = client.get("/_agentbreak/scorecard").json()
+    sc = client.get("/_agentkeeper/scorecard").json()
     stats_by_name = {s["name"]: s for s in sc["scenarios"]}
     assert stats_by_name["gpt4-err"]["triggered"] == 2
     assert stats_by_name["gpt35-err"]["triggered"] == 1
@@ -329,7 +329,7 @@ def test_latency_recorded_in_scorecard():
     main.service_state.llm_runtime = _make_llm_runtime()
     client = TestClient(main.app)
     client.post("/v1/chat/completions", json=CHAT_BODY)
-    sc = client.get("/_agentbreak/scorecard").json()
+    sc = client.get("/_agentkeeper/scorecard").json()
     assert sc["latency"] is not None
     assert sc["latency"]["avg_ms"] >= 0
     assert sc["latency"]["max_ms"] >= 0
@@ -349,7 +349,7 @@ def test_duplicate_detection_counts_correctly():
     client.post("/v1/chat/completions", json=body)  # 2nd: duplicate
     client.post("/v1/chat/completions", json=body)  # 3rd: loop
 
-    sc = client.get("/_agentbreak/scorecard").json()
+    sc = client.get("/_agentkeeper/scorecard").json()
     assert sc["duplicate_requests"] == 2  # 2nd and 3rd are duplicates
     assert sc["suspected_loops"] == 1     # only 3rd triggers loop
 
@@ -362,7 +362,7 @@ def test_different_bodies_are_not_duplicates():
         client.post("/v1/chat/completions",
                     json={"model": "m", "messages": [{"role": "user", "content": f"msg-{i}"}]})
 
-    sc = client.get("/_agentbreak/scorecard").json()
+    sc = client.get("/_agentkeeper/scorecard").json()
     assert sc["duplicate_requests"] == 0
     assert sc["suspected_loops"] == 0
 
@@ -387,7 +387,7 @@ def test_build_full_report_includes_both_runtimes():
     assert report["llm"]["requests_seen"] == 1
     assert report["mcp"]["tool_calls"] == 1
     assert report["version"] == 1
-    assert "agentbreak_version" in report
+    assert "agentkeeper_version" in report
     assert "timestamp" in report
 
 
@@ -478,7 +478,7 @@ def test_mcp_scorecard_has_no_recovery_rate():
     client.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/call",
                                "params": {"name": "fetch", "arguments": {}}})
 
-    sc = client.get("/_agentbreak/mcp-scorecard").json()
+    sc = client.get("/_agentkeeper/mcp-scorecard").json()
     assert "recovery_rate" not in sc
     assert "fault_recoveries" not in sc
 
@@ -492,7 +492,7 @@ def test_mcp_score_formula_no_recovery_bonus():
     client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                                "params": {"name": "search", "arguments": {}}})
 
-    sc = client.get("/_agentbreak/mcp-scorecard").json()
+    sc = client.get("/_agentkeeper/mcp-scorecard").json()
     breakdown = sc["score_breakdown"]
     # MCP formula: 100 - (faults * 5) - (failures * 12) - (dups * 2) - (loops * 10)
     assert breakdown["base"] == 100
@@ -527,7 +527,7 @@ def test_concurrent_llm_requests_count_correctly():
         t.join()
 
     assert not errors, f"Errors: {errors}"
-    sc = client.get("/_agentbreak/scorecard").json()
+    sc = client.get("/_agentkeeper/scorecard").json()
     assert sc["requests_seen"] == n
 
 
@@ -555,7 +555,7 @@ def test_concurrent_mcp_requests_count_correctly():
         t.join()
 
     assert not errors, f"Errors: {errors}"
-    sc = client.get("/_agentbreak/mcp-scorecard").json()
+    sc = client.get("/_agentkeeper/mcp-scorecard").json()
     assert sc["tool_calls"] == n
 
 
@@ -565,7 +565,7 @@ def test_concurrent_mcp_requests_count_correctly():
 
 
 def test_reset_clears_all_stats():
-    """POST /_agentbreak/reset zeroes out LLM and MCP stats."""
+    """POST /_agentkeeper/reset zeroes out LLM and MCP stats."""
     main.service_state.llm_runtime = _make_llm_runtime([
         _scenario("err", {"kind": "http_error", "status_code": 500}),
     ])
@@ -578,10 +578,10 @@ def test_reset_clears_all_stats():
     client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                                "params": {"name": "search", "arguments": {}}})
 
-    client.post("/_agentbreak/reset")
+    client.post("/_agentkeeper/reset")
 
-    llm_sc = client.get("/_agentbreak/scorecard").json()
-    mcp_sc = client.get("/_agentbreak/mcp-scorecard").json()
+    llm_sc = client.get("/_agentkeeper/scorecard").json()
+    mcp_sc = client.get("/_agentkeeper/mcp-scorecard").json()
     assert llm_sc["requests_seen"] == 0
     assert llm_sc["injected_faults"] == 0
     assert mcp_sc["requests_seen"] == 0

@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
-from agentbreak import main
-from agentbreak.config import MCPRegistry, MCPTool, MCPResource, MCPPrompt
-from agentbreak.scenarios import ScenarioFile
+from agentkeeper import main
+from agentkeeper.config import MCPRegistry, MCPTool, MCPResource, MCPPrompt
+from agentkeeper.scenarios import ScenarioFile
 
 def _setup_mcp(scenarios_data=None):
     """Helper to set up MCP runtime with tools and optional scenarios."""
@@ -95,7 +95,7 @@ def test_mcp_empty_body():
 def test_mcp_scorecard_pass():
     client = _setup_mcp()
     client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "search", "arguments": {}}})
-    sc = client.get("/_agentbreak/mcp-scorecard").json()
+    sc = client.get("/_agentkeeper/mcp-scorecard").json()
     assert sc["run_outcome"] == "PASS"
     assert sc["resilience_score"] == 100
 
@@ -103,6 +103,6 @@ def test_mcp_scorecard_fail_on_injected_errors():
     client = _setup_mcp([{"name": "err", "summary": "err", "target": "mcp_tool", "fault": {"kind": "http_error", "status_code": 500}, "schedule": {"mode": "always"}}])
     client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "search", "arguments": {}}})
     client.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "search", "arguments": {"q": "b"}}})
-    sc = client.get("/_agentbreak/mcp-scorecard").json()
+    sc = client.get("/_agentkeeper/mcp-scorecard").json()
     assert sc["run_outcome"] == "FAIL"
     assert sc["resilience_score"] < 100

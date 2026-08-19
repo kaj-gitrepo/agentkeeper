@@ -1,4 +1,4 @@
-"""Lightweight SQLite persistence for AgentBreak run history."""
+"""Lightweight SQLite persistence for AgentKeeper run history."""
 
 from __future__ import annotations
 

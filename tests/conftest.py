@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from agentbreak import main
-from agentbreak.config import ApplicationConfig, MCPRegistry
-from agentbreak.scenarios import ScenarioFile
+from agentkeeper import main
+from agentkeeper.config import ApplicationConfig, MCPRegistry
+from agentkeeper.scenarios import ScenarioFile
 from tests.helpers import DummyAsyncClient, DummyResponse
 
 

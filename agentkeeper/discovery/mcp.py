@@ -4,8 +4,8 @@ from typing import Any
 
 import httpx
 
-from agentbreak import __version__
-from agentbreak.config import MCPConfig, MCPPrompt, MCPRegistry, MCPResource, MCPTool
+from agentkeeper import __version__
+from agentkeeper.config import MCPConfig, MCPPrompt, MCPRegistry, MCPResource, MCPTool
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
 
@@ -42,7 +42,7 @@ async def inspect_mcp_server(config: MCPConfig) -> MCPRegistry:
                 {
                     "protocolVersion": MCP_PROTOCOL_VERSION,
                     "capabilities": {"tools": {}},
-                    "clientInfo": {"name": "agentbreak", "version": __version__},
+                    "clientInfo": {"name": "agentkeeper", "version": __version__},
                 },
                 1,
             ),

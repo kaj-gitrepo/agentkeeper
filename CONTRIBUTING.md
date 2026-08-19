@@ -11,30 +11,30 @@ pip install -e '.[dev]'   # includes pytest; use '.' for core only
 ## Commands
 
 ```bash
-agentbreak init                    # create .agentbreak/ config
-agentbreak verify                  # run pytest
-agentbreak validate                # check config
-agentbreak inspect                 # discover MCP tools
-agentbreak serve                   # start proxy
+agentkeeper init                    # create .agentkeeper/ config
+agentkeeper verify                  # run pytest
+agentkeeper validate                # check config
+agentkeeper inspect                 # discover MCP tools
+agentkeeper serve                   # start proxy
 ```
 
 ## Repo Layout
 
 | Path | Role |
 |------|------|
-| `agentbreak/main.py` | CLI (`serve`, `validate`, `inspect`, `verify`), FastAPI app, proxy logic |
-| `agentbreak/config.py` | `application.yaml` Pydantic models, registry I/O |
-| `agentbreak/scenarios.py` | `scenarios.yaml` schema and validation |
-| `agentbreak/behaviors.py` | Response mutation helpers |
-| `agentbreak/faults/catalog/` | Fault definitions (manifest.yaml + optional payloads per fault) |
-| `agentbreak/discovery/mcp.py` | MCP server inspection |
-| `tests/` | Pytest suite (`agentbreak verify` runs these) |
+| `agentkeeper/main.py` | CLI (`serve`, `validate`, `inspect`, `verify`), FastAPI app, proxy logic |
+| `agentkeeper/config.py` | `application.yaml` Pydantic models, registry I/O |
+| `agentkeeper/scenarios.py` | `scenarios.yaml` schema and validation |
+| `agentkeeper/behaviors.py` | Response mutation helpers |
+| `agentkeeper/faults/catalog/` | Fault definitions (manifest.yaml + optional payloads per fault) |
+| `agentkeeper/discovery/mcp.py` | MCP server inspection |
+| `tests/` | Pytest suite (`agentkeeper verify` runs these) |
 
 ## Adding a new fault
 
-Each fault lives in `agentbreak/faults/catalog/{category}/{fault_id}/`. To add one:
+Each fault lives in `agentkeeper/faults/catalog/{category}/{fault_id}/`. To add one:
 
-1. Create the folder: `mkdir -p agentbreak/faults/catalog/security/my_new_fault`
+1. Create the folder: `mkdir -p agentkeeper/faults/catalog/security/my_new_fault`
 2. Write `manifest.yaml`:
    ```yaml
    id: my_new_fault
@@ -56,7 +56,7 @@ Each fault lives in `agentbreak/faults/catalog/{category}/{fault_id}/`. To add o
    required_fields: [poison_type]
    ```
 3. Add payload files if needed: `payloads/variant_name.txt`
-4. Run `agentbreak verify` to confirm tests pass
+4. Run `agentkeeper verify` to confirm tests pass
 
 The fault is auto-discovered — no imports or registration needed.
 
@@ -67,7 +67,7 @@ For complex faults that need custom logic, add a `handler.py` with `phase: custo
 - Keep the product surface small.
 - Prefer one clear path over several aliases or modes.
 - Keep scenarios explicit and typed.
-- Preserve test isolation so `agentbreak verify` stays deterministic.
+- Preserve test isolation so `agentkeeper verify` stays deterministic.
 - Update docs when config shape or fault types change.
 
 Project docs live in the GitHub README.

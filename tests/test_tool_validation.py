@@ -1,8 +1,8 @@
 """Tests for MCP tool call validation."""
 from fastapi.testclient import TestClient
-from agentbreak import main
-from agentbreak.config import MCPRegistry, MCPTool, MCPResource, MCPPrompt
-from agentbreak.main import validate_tool_call, _field_allows_null
+from agentkeeper import main
+from agentkeeper.config import MCPRegistry, MCPTool, MCPResource, MCPPrompt
+from agentkeeper.main import validate_tool_call, _field_allows_null
 
 
 # -- Registry fixtures --
@@ -190,21 +190,21 @@ def test_proxy_validation_valid_call():
     client = _setup_mcp()
     r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "save_issue", "arguments": {"title": "Bug", "team": "Eng"}}})
     assert r.status_code == 200
-    scorecard = client.get("/_agentbreak/mcp-scorecard").json()
+    scorecard = client.get("/_agentkeeper/mcp-scorecard").json()
     assert scorecard["tool_validation"]["valid"] >= 1
 
 
 def test_proxy_validation_unknown_tool():
     client = _setup_mcp()
     client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "fake_tool", "arguments": {}}})
-    scorecard = client.get("/_agentbreak/mcp-scorecard").json()
+    scorecard = client.get("/_agentkeeper/mcp-scorecard").json()
     assert scorecard["tool_validation"]["unknown_tool"] >= 1
 
 
 def test_proxy_validation_schema_violation():
     client = _setup_mcp()
     client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "save_issue", "arguments": {"title": 999, "team": "Eng"}}})
-    scorecard = client.get("/_agentbreak/mcp-scorecard").json()
+    scorecard = client.get("/_agentkeeper/mcp-scorecard").json()
     assert scorecard["tool_validation"]["schema_violations"] >= 1
 
 
@@ -213,7 +213,7 @@ def test_proxy_validation_null_arguments():
     client = _setup_mcp()
     r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "save_issue", "arguments": None}})
     assert r.status_code == 200  # should not be 500
-    scorecard = client.get("/_agentbreak/mcp-scorecard").json()
+    scorecard = client.get("/_agentkeeper/mcp-scorecard").json()
     assert scorecard["tool_validation"]["schema_violations"] >= 1
 
 
@@ -222,7 +222,7 @@ def test_proxy_validation_list_arguments():
     client = _setup_mcp()
     r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "save_issue", "arguments": []}})
     assert r.status_code == 200
-    scorecard = client.get("/_agentbreak/mcp-scorecard").json()
+    scorecard = client.get("/_agentkeeper/mcp-scorecard").json()
     assert scorecard["tool_validation"]["schema_violations"] >= 1
 
 
@@ -236,7 +236,7 @@ def test_proxy_null_params():
 def test_proxy_tool_coverage():
     client = _setup_mcp()
     client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "save_issue", "arguments": {"title": "Bug", "team": "Eng"}}})
-    scorecard = client.get("/_agentbreak/mcp-scorecard").json()
+    scorecard = client.get("/_agentkeeper/mcp-scorecard").json()
     cov = scorecard["tool_coverage"]
     assert "save_issue" in cov["called"]
     assert "list_issues" in cov["not_called"]

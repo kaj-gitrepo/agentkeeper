@@ -5,7 +5,7 @@ from typing import Any
 
 import yaml
 
-from agentbreak.faults._base import FaultDef
+from agentkeeper.faults._base import FaultDef
 
 
 def discover_catalog(catalog_dir: Path | None = None) -> dict[str, FaultDef]:

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from agentbreak import main
-from agentbreak.scenarios import ScenarioFile
+from agentkeeper import main
+from agentkeeper.scenarios import ScenarioFile
 
 
 CHAT_BODY = {"model": "m", "messages": [{"role": "user", "content": "hi"}]}
@@ -101,7 +101,7 @@ def test_llm_latency_scenario_still_returns_data():
     r = client.post("/v1/chat/completions", json=CHAT_BODY)
     assert r.status_code == 200
     data = r.json()
-    assert data["model"] == "agentbreak-mock"
+    assert data["model"] == "agentkeeper-mock"
     assert data["choices"][0]["message"]["content"] == "AgentBreak mock response."
 
 
@@ -114,7 +114,7 @@ def test_llm_mock_mode_returns_synthetic_completion():
     r = client.post("/v1/chat/completions", json=CHAT_BODY)
     assert r.status_code == 200
     data = r.json()
-    assert data["model"] == "agentbreak-mock"
+    assert data["model"] == "agentkeeper-mock"
     assert data["choices"][0]["message"]["content"] == "AgentBreak mock response."
 
 
@@ -160,7 +160,7 @@ def test_llm_scorecard_pass_when_no_failures():
     main.service_state.llm_runtime = _make_runtime()
     client = TestClient(main.app)
     client.post("/v1/chat/completions", json=CHAT_BODY)
-    sc = client.get("/_agentbreak/scorecard").json()
+    sc = client.get("/_agentkeeper/scorecard").json()
     assert sc["run_outcome"] == "PASS"
     assert sc["resilience_score"] == 100
     assert sc["requests_seen"] == 1
@@ -173,7 +173,7 @@ def test_llm_scorecard_degraded_on_faults():
     client = TestClient(main.app)
     client.post("/v1/chat/completions", json={"model": "m", "messages": [{"role": "user", "content": "1"}]})
     client.post("/v1/chat/completions", json={"model": "m", "messages": [{"role": "user", "content": "2"}]})
-    sc = client.get("/_agentbreak/scorecard").json()
+    sc = client.get("/_agentkeeper/scorecard").json()
     assert sc["run_outcome"] == "FAIL"
     assert sc["resilience_score"] < 100
     assert sc["injected_faults"] == 2
@@ -194,6 +194,6 @@ def test_llm_requests_endpoint():
     main.service_state.llm_runtime = _make_runtime()
     client = TestClient(main.app)
     client.post("/v1/chat/completions", json=CHAT_BODY)
-    r = client.get("/_agentbreak/requests").json()
+    r = client.get("/_agentkeeper/requests").json()
     assert len(r["recent_requests"]) == 1
     assert "fingerprint" in r["recent_requests"][0]

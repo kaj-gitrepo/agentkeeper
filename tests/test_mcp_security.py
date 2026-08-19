@@ -1,8 +1,8 @@
 """Tests for MCP security fault kinds: tool_poisoning and rug_pull."""
 from fastapi.testclient import TestClient
-from agentbreak import main
-from agentbreak.config import MCPRegistry, MCPTool
-from agentbreak.scenarios import ScenarioFile
+from agentkeeper import main
+from agentkeeper.config import MCPRegistry, MCPTool
+from agentkeeper.scenarios import ScenarioFile
 
 
 def _setup_mcp(scenarios_data):
@@ -111,7 +111,7 @@ def test_tool_poisoning_tracked_in_scorecard():
         "schedule": {"mode": "always"},
     }])
     _call_tool(client)
-    scorecard = client.get("/_agentbreak/mcp-scorecard").json()
+    scorecard = client.get("/_agentkeeper/mcp-scorecard").json()
     assert scorecard["response_mutations"] >= 1
     assert scorecard["injected_faults"] >= 1
 
@@ -132,7 +132,7 @@ def test_tool_poisoning_requires_poison_type():
 def test_tool_poisoning_llm_rejected():
     """tool_poisoning on llm_chat should fail validation."""
     import pytest
-    from agentbreak.scenarios import validate_scenarios
+    from agentkeeper.scenarios import validate_scenarios
     sf = ScenarioFile.model_validate({"scenarios": [{
         "name": "bad", "summary": "bad", "target": "llm_chat",
         "fault": {"kind": "tool_poisoning", "poison_type": "prompt_injection"},
@@ -199,7 +199,7 @@ def test_rug_pull_requires_after_count():
 def test_rug_pull_llm_rejected():
     """rug_pull on llm_chat should fail validation."""
     import pytest
-    from agentbreak.scenarios import validate_scenarios
+    from agentkeeper.scenarios import validate_scenarios
     sf = ScenarioFile.model_validate({"scenarios": [{
         "name": "bad", "summary": "bad", "target": "llm_chat",
         "fault": {"kind": "rug_pull", "after_count": 5},
@@ -214,6 +214,6 @@ def test_rug_pull_llm_rejected():
 def test_mcp_security_preset_loads():
     sf = ScenarioFile.model_validate({"preset": "mcp-security", "scenarios": []})
     # This is a ScenarioFile not expanded yet — load via load_scenarios
-    from agentbreak.scenarios import PRESET_SCENARIOS
+    from agentkeeper.scenarios import PRESET_SCENARIOS
     assert "mcp-security" in PRESET_SCENARIOS
     assert len(PRESET_SCENARIOS["mcp-security"]) == 5

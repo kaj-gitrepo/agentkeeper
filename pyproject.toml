@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agentbreak"
+name = "agentkeeper"
 version = "0.4.6"
 description = "Chaos proxy for testing LLM agent resilience and security — inject faults, adversarial inputs, and protocol attacks. Supports OpenAI, Anthropic, and MCP."
 readme = "README.md"
@@ -32,13 +32,13 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/mnvsk97/agentbreak"
-Repository = "https://github.com/mnvsk97/agentbreak"
-Issues = "https://github.com/mnvsk97/agentbreak/issues"
-Documentation = "https://github.com/mnvsk97/agentbreak#readme"
+Homepage = "https://github.com/mnvsk97/agentkeeper"
+Repository = "https://github.com/mnvsk97/agentkeeper"
+Issues = "https://github.com/mnvsk97/agentkeeper/issues"
+Documentation = "https://github.com/mnvsk97/agentkeeper#readme"
 
 [project.scripts]
-agentbreak = "agentbreak.main:cli"
+agentkeeper = "agentkeeper.main:cli"
 
 [project.optional-dependencies]
 dev = [
@@ -46,7 +46,7 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["agentbreak*"]
+include = ["agentkeeper*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

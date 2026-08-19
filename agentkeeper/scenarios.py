@@ -233,7 +233,7 @@ Target = Literal[
 
 SUPPORTED_TARGETS = {"llm_chat", "mcp_tool"}
 
-# Fault kinds are auto-discovered from agentbreak/faults/catalog/
+# Fault kinds are auto-discovered from agentkeeper/faults/catalog/
 # Import at module level but use lazy initialization to avoid circular imports
 FaultKind = str  # Any registered fault kind — validated at load time
 
@@ -275,7 +275,7 @@ class FaultSpec(BaseModel):
 
     @model_validator(mode="after")
     def validate_fault(self) -> "FaultSpec":
-        from agentbreak.faults import REGISTRY
+        from agentkeeper.faults import REGISTRY
         fault_def = REGISTRY.get(self.kind)
         if fault_def is not None:
             fault_def.validate(self)
@@ -324,7 +324,7 @@ class ScenarioFile(BaseModel):
 
 
 def load_scenarios(path: str | None) -> ScenarioFile:
-    candidate = Path(path) if path else Path(".agentbreak/scenarios.yaml")
+    candidate = Path(path) if path else Path(".agentkeeper/scenarios.yaml")
     if not candidate.exists():
         return ScenarioFile()
     with candidate.open("r", encoding="utf-8") as handle:
@@ -345,7 +345,7 @@ def load_scenarios(path: str | None) -> ScenarioFile:
 
 
 def validate_scenarios(scenarios: ScenarioFile) -> None:
-    from agentbreak.faults import REGISTRY, registered_kinds
+    from agentkeeper.faults import REGISTRY, registered_kinds
 
     # Check for unknown fault kinds
     known = registered_kinds()

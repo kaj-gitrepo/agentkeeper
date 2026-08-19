@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from agentbreak import main
-from agentbreak.scenarios import ScenarioFile
+from agentkeeper import main
+from agentkeeper.scenarios import ScenarioFile
 
 
 MESSAGES_BODY = {"model": "claude-sonnet-4-20250514", "max_tokens": 1024, "messages": [{"role": "user", "content": "hi"}]}
@@ -44,7 +44,7 @@ def test_anthropic_mock_returns_message_format():
     assert data["role"] == "assistant"
     assert data["content"][0]["type"] == "text"
     assert data["content"][0]["text"] == "AgentBreak mock response."
-    assert data["model"] == "agentbreak-mock"
+    assert data["model"] == "agentkeeper-mock"
     assert data["stop_reason"] == "end_turn"
 
 
@@ -199,6 +199,6 @@ def test_anthropic_requests_counted_in_llm_scorecard():
     main.service_state.llm_runtime = _make_runtime()
     client = TestClient(main.app)
     client.post("/v1/messages", json=MESSAGES_BODY)
-    sc = client.get("/_agentbreak/scorecard").json()
+    sc = client.get("/_agentkeeper/scorecard").json()
     assert sc["requests_seen"] == 1
     assert sc["upstream_successes"] == 1

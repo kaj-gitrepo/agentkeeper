@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from agentbreak.behaviors import apply_response_behavior, empty, invalid_json, malformed_tool_calls, malformed_tool_use
+from agentkeeper.behaviors import apply_response_behavior, empty, invalid_json, malformed_tool_calls, malformed_tool_use
 
 
 def test_empty_returns_empty_bytes() -> None:

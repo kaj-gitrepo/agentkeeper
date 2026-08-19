@@ -1,30 +1,30 @@
-# Claude Code — AgentBreak
+# Claude Code — AgentKeeper
 
 ## What this repo is
 
-A Python package that proxies LLM (OpenAI + Anthropic) and MCP traffic, injecting configurable faults. Config lives in `.agentbreak/`, created by `agentbreak init`.
+A Python package that proxies LLM (OpenAI + Anthropic) and MCP traffic, injecting configurable faults. Config lives in `.agentkeeper/`, created by `agentkeeper init`.
 
 ## Quick commands
 
 ```bash
 pip install -e '.[dev]'
-agentbreak init
-agentbreak validate
-agentbreak serve
+agentkeeper init
+agentkeeper validate
+agentkeeper serve
 ```
 
-For MCP: `agentbreak inspect` then `serve`.
+For MCP: `agentkeeper inspect` then `serve`.
 
 ## Skill
 
 Install the portable skill with:
 
 ```bash
-npx skills add mnvsk97/agentbreak --skill agent-resilience-testing --yes
+npx skills add mnvsk97/agentkeeper --skill agent-resilience-testing --yes
 ```
 
 Then ask: `Test my agent for resilience.`
 
 ## Verification
 
-Before suggesting a change is done: run **`agentbreak verify`**.
+Before suggesting a change is done: run **`agentkeeper verify`**.

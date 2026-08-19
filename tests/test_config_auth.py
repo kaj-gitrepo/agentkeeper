@@ -7,9 +7,9 @@ import os
 
 import pytest
 
-from agentbreak.config import ApplicationConfig, AuthConfig, MCPRegistry
-from agentbreak.history import RunHistory
-from agentbreak.scenarios import ScenarioFile
+from agentkeeper.config import ApplicationConfig, AuthConfig, MCPRegistry
+from agentkeeper.history import RunHistory
+from agentkeeper.scenarios import ScenarioFile
 
 
 # ---------------------------------------------------------------------------
@@ -171,7 +171,7 @@ def test_history_creates_db_directory(tmp_path):
 
 
 def test_history_endpoint_when_disabled():
-    from agentbreak import main
+    from agentkeeper import main
 
     main.service_state = main.ServiceState(
         application=ApplicationConfig.model_validate(
@@ -186,13 +186,13 @@ def test_history_endpoint_when_disabled():
     from fastapi.testclient import TestClient
 
     client = TestClient(main.app)
-    resp = client.get("/_agentbreak/history")
+    resp = client.get("/_agentkeeper/history")
     assert resp.status_code == 200
     assert resp.json()["runs"] == []
 
 
 def test_history_endpoint_with_data(tmp_path):
-    from agentbreak import main
+    from agentkeeper import main
     from fastapi.testclient import TestClient
 
     h = RunHistory(db_path=str(tmp_path / "test.db"))
@@ -208,17 +208,17 @@ def test_history_endpoint_with_data(tmp_path):
         history=h,
     )
     client = TestClient(main.app)
-    resp = client.get("/_agentbreak/history")
+    resp = client.get("/_agentkeeper/history")
     assert len(resp.json()["runs"]) == 1
 
     run_id = resp.json()["runs"][0]["id"]
-    detail = client.get(f"/_agentbreak/history/{run_id}")
+    detail = client.get(f"/_agentkeeper/history/{run_id}")
     assert detail.status_code == 200
     assert detail.json()["llm_scorecard"]["score"] == 90
 
 
 def test_history_detail_not_found(tmp_path):
-    from agentbreak import main
+    from agentkeeper import main
     from fastapi.testclient import TestClient
 
     h = RunHistory(db_path=str(tmp_path / "test.db"))
@@ -233,7 +233,7 @@ def test_history_detail_not_found(tmp_path):
         history=h,
     )
     client = TestClient(main.app)
-    resp = client.get("/_agentbreak/history/999")
+    resp = client.get("/_agentkeeper/history/999")
     assert resp.status_code == 404
 
 
@@ -261,4 +261,4 @@ def test_history_defaults_to_disabled():
         {"llm": {"enabled": False}, "mcp": {"enabled": False}}
     )
     assert cfg.history.enabled is False
-    assert cfg.history.db_path == ".agentbreak/history.db"
+    assert cfg.history.db_path == ".agentkeeper/history.db"

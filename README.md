@@ -1,11 +1,11 @@
-# AgentBreak
+# AgentKeeper
 
-AgentBreak lets coding agents test LLM apps for resilience through plain English.
+AgentKeeper lets coding agents test LLM apps for resilience through plain English.
 
 ## Install
 
 ```bash
-npx skills add mnvsk97/agentbreak --skill agent-resilience-testing --yes
+npx skills add mnvsk97/agentkeeper --skill agent-resilience-testing --yes
 ```
 
 Then open your coding agent in the project you want to test and say:
@@ -30,9 +30,9 @@ The skill always covers four lanes:
 The skill uses the Python CLI as the reliable engine for proxying, fault injection, MCP inspection, scorecards, and history. You can also run the CLI directly:
 
 ```bash
-pip install agentbreak
-agentbreak init       # creates .agentbreak/ with default configs
-agentbreak serve      # start the chaos proxy on port 5005
+pip install agentkeeper
+agentkeeper init       # creates .agentkeeper/ with default configs
+agentkeeper serve      # start the chaos proxy on port 5005
 ```
 
 Point your agent at `http://localhost:5005` instead of the real API:
@@ -48,14 +48,14 @@ export ANTHROPIC_BASE_URL=http://localhost:5005
 Run your agent, then check how it did:
 
 ```bash
-curl localhost:5005/_agentbreak/scorecard
+curl localhost:5005/_agentkeeper/scorecard
 ```
 
 That's it. No code changes needed — just swap the base URL.
 
 ## How it works
 
-AgentBreak reads two files from `.agentbreak/`:
+AgentBreak reads two files from `.agentkeeper/`:
 
 - **`application.yaml`** — what to proxy (LLM mode, MCP upstream, port)
 - **`scenarios.yaml`** — what faults to inject
@@ -68,7 +68,7 @@ AgentBreak ships with 10 built-in fault types across two categories:
 
 **Security** — tool poisoning (prompt injection, exfiltration, cross-tool manipulation, many-shot jailbreaks), rug pulls (tool definitions that mutate after N requests)
 
-Each fault is defined as YAML in `agentbreak/faults/catalog/`. Adding a new fault is just a folder + `manifest.yaml` — no Python required for most faults.
+Each fault is defined as YAML in `agentkeeper/faults/catalog/`. Adding a new fault is just a folder + `manifest.yaml` — no Python required for most faults.
 
 ### Scenarios
 
@@ -99,21 +99,21 @@ Available presets: `standard`, `standard-mcp`, `standard-all`, `brownout`, `mcp-
 ## MCP testing
 
 ```bash
-agentbreak inspect    # discover tools from your MCP server
-agentbreak serve      # proxy both LLM and MCP traffic
+agentkeeper inspect    # discover tools from your MCP server
+agentkeeper serve      # proxy both LLM and MCP traffic
 ```
 
 ## Track resilience over time
 
 ```yaml
-# in .agentbreak/application.yaml
+# in .agentkeeper/application.yaml
 history:
   enabled: true
 ```
 
 ```bash
-agentbreak serve --label "added retry logic"
-agentbreak history compare 1 2    # diff two runs
+agentkeeper serve --label "added retry logic"
+agentkeeper history compare 1 2    # diff two runs
 ```
 
 ## What it actually measures
@@ -141,9 +141,9 @@ Run chaos tests in your pipeline using mock mode — no API keys needed.
 ```yaml
 - name: Chaos test
   run: |
-    pip install agentbreak
-    agentbreak init
-    agentbreak serve &
+    pip install agentkeeper
+    agentkeeper init
+    agentkeeper serve &
     sleep 2
 
     # send test traffic
@@ -156,28 +156,28 @@ Run chaos tests in your pipeline using mock mode — no API keys needed.
     wait
 
     # check score — fail the build if below threshold
-    SCORE=$(curl -s http://localhost:5005/_agentbreak/scorecard | python3 -c "import sys,json; print(json.load(sys.stdin)['score'])")
+    SCORE=$(curl -s http://localhost:5005/_agentkeeper/scorecard | python3 -c "import sys,json; print(json.load(sys.stdin)['score'])")
     echo "Resilience score: $SCORE"
-    pkill -f "agentbreak serve" || true
+    pkill -f "agentkeeper serve" || true
     python3 -c "exit(0 if $SCORE >= 60 else 1)"
 ```
 
-For proxy mode (real API traffic), set `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` as a repository secret and configure `.agentbreak/application.yaml` with `mode: proxy`.
+For proxy mode (real API traffic), set `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` as a repository secret and configure `.agentkeeper/application.yaml` with `mode: proxy`.
 
-Commit your `.agentbreak/application.yaml` and `.agentbreak/scenarios.yaml` to the repo so CI uses the same config.
+Commit your `.agentkeeper/application.yaml` and `.agentkeeper/scenarios.yaml` to the repo so CI uses the same config.
 
 ## Reference
 
 ### Common commands
 
 ```bash
-agentbreak init                         # create .agentbreak/
-agentbreak validate                     # validate application.yaml and scenarios.yaml
-agentbreak validate --test-connection   # also check upstream auth/connectivity
-agentbreak inspect                      # discover MCP tools, resources, and prompts
-agentbreak serve                        # start the proxy
-agentbreak history list                 # show saved runs when history is enabled
-agentbreak history compare 1 2          # compare two saved runs
+agentkeeper init                         # create .agentkeeper/
+agentkeeper validate                     # validate application.yaml and scenarios.yaml
+agentkeeper validate --test-connection   # also check upstream auth/connectivity
+agentkeeper inspect                      # discover MCP tools, resources, and prompts
+agentkeeper serve                        # start the proxy
+agentkeeper history list                 # show saved runs when history is enabled
+agentkeeper history compare 1 2          # compare two saved runs
 ```
 
 ### Scenario fields
